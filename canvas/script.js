@@ -21,7 +21,7 @@ const flashColors = {
   38: { color: "rgb(133, 156, 249)", flashing: false, flashEnd: 0, maxRadius: 0 }  // Hihat
 };
 
-markerPositions = JSON.parse(localStorage.getItem('markerPositions'));
+let markerPositions = JSON.parse(localStorage.getItem('markerPositions'));
 // null や空オブジェクトならデフォルトを使う
 if (!markerPositions || Object.keys(markerPositions).length === 0) {
   resetPositions();
@@ -34,10 +34,6 @@ function resetPositions() {
     hihat:  { x:  -3.0, y: 0, z: 0 }
   };
 }
-
-console.log(markerPositions);
-
-// 仮座標（本番ではlocalStorageから取得）
 
 const midiToName = {
   36: "kick",
@@ -129,8 +125,6 @@ async function loadPattern(jsonPath) {
   }));
 
   updatePatternTiming();
-
-  console.log(pattern);
 }
 
 document.getElementById('loadPatternBtn').addEventListener('click', async () => {
@@ -148,13 +142,12 @@ document.getElementById('loadPatternBtn').addEventListener('click', async () => 
 ////////////////////////////////////////////////////////////////////////////////////////////
 
 document.getElementById("tempoSlider").addEventListener("input", (e) => {
-  //document.getElementById("tempoValue").textContent = e.target.value;
+  document.getElementById("tempoValue").textContent = e.target.value;
   updatePatternTiming();
 });
 
 function getTempo() {
-  //return parseInt(document.getElementById("tempoSlider").value, 10);
-  return 120;
+  return parseInt(document.getElementById("tempoSlider").value, 10);
 }
 
 function updatePatternTiming() {
@@ -463,13 +456,6 @@ function startPlayback() {
 ////////////////////////////////////////////////////////////////////////////////////////////
 window.addEventListener('DOMContentLoaded', async () => {
   await loadMetronomeSounds();
-  // await loadPattern('../assets/rock_easy.json');
-  
-  // 初期楽譜が読み込まれたら演奏開始ボタンを有効化
-  if (pattern && pattern.length > 0) {
-    document.getElementById('startBtn').disabled = false;
-  }
-  
   requestAnimationFrame(drawLoop);
 });
 

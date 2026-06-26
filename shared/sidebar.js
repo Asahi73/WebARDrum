@@ -68,6 +68,8 @@ function playDrum(name, velocity = 100) {
     try {
       activeHihatSource.stop();
     } catch (e) {
+      // すでに停止済みの場合は無視
+    } finally {
       activeHihatSource = null;
     }
   }
@@ -88,16 +90,10 @@ function playDrum(name, velocity = 100) {
   }
 }
 
-// MIDIメッセージ
-// POLY800 144
-// LPD8 153 開放 137
-// 電子ドラム 153
-
 function onMidiMessage(event) {
   const [status, note, velocity] = event.data;
-  if (status === 153 && velocity > 0) {
-    // 発声処理
-    console.log(event.data);
+  // NoteOn: 電子ドラム(153) / LPD8(144 or 153) など複数デバイスに対応
+  if ((status === 144 || status === 153) && velocity > 0) {
     const drum = midiMap[note];
     if (drum) playDrum(drum, velocity);
 
@@ -123,7 +119,6 @@ function setupSliders() {
     bgmVol.addEventListener('input', e => {
       const volume = e.target.value / 100; // 0-100を0-1に変換
       
-      // script.jsから公開されたGainNodeを取得
       if (window.bgmGainNode) {
         window.bgmGainNode.gain.value = volume;
       }
@@ -142,7 +137,6 @@ function setupSliders() {
     metronomeVol.addEventListener('input', e => {
       const volume = e.target.value / 100; // 0-100を0-1に変換
       
-      // script2.jsから公開されたGainNodeを取得
       if (window.metronomeGainNode) {
         window.metronomeGainNode.gain.value = volume;
       }
