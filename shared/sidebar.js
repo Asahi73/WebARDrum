@@ -11,15 +11,6 @@ const drums = {
   crash: "inst/Sunset/Crash.mp3",
   ride: "inst/Sunset/Ride.mp3"
 };
-const midiMap = {
-  36: "kick",
-  37: "snare",
-  38: "hihat",
-  43: "hihatOpen", // 電ドラは0
-  39: "hihatFoot", // 電ドラは44
-  40: "crash",
-  42: "ride",
-};
 let reverbBuffer = null;
 let activeHihatSource = null;
 
@@ -54,8 +45,6 @@ async function setupDrums() {
 function playDrum(name, velocity = 100) {
   const buffer = drumBuffers[name];
   if(!buffer) return;
-
-  // const nodes = drumNodes[name];
 
   const source = audioContext.createBufferSource();
   source.buffer = buffer;
@@ -92,23 +81,76 @@ function playDrum(name, velocity = 100) {
 
 function onMidiMessage(event) {
   const [status, note, velocity] = event.data;
-  // NoteOn: 電子ドラム(153) / LPD8(144 or 153) など複数デバイスに対応
-  if ((status === 144 || status === 153) && velocity > 0) {
-    const drum = midiMap[note];
+  if (MIDI_ALL_STATUSES.includes(status) && velocity > 0) {
+    const drum = MIDI_NOTE_MAP[note];
     if (drum) playDrum(drum, velocity);
 
-    // 判定処理（canvas/script.jsとの連携）
     if (window.onMidiJudge) {
       window.onMidiJudge(note);
     }
   }
 }
 
+let _midiAccess = null;
+
+function updateDeviceList() {
+  if (!_midiAccess) return;
+  const select = document.getElementById('midi-device-select');
+  const dot    = document.getElementById('midi-status-dot');
+  const text   = document.getElementById('midi-status-text');
+  if (!select) return;
+
+  const savedId = loadValue('midi-device-id', 'all');
+
+  // 「全デバイス」以外の選択肢をリセット
+  select.innerHTML = '<option value="all">全デバイス</option>';
+  _midiAccess.inputs.forEach(input => {
+    const opt = document.createElement('option');
+    opt.value = input.id;
+    opt.textContent = input.name;
+    select.appendChild(opt);
+  });
+
+  // 保存済みデバイスを復元（存在しなければ "all" に戻す）
+  const exists = [..._midiAccess.inputs.keys()].includes(savedId);
+  select.value = exists ? savedId : 'all';
+
+  const hasDevices = _midiAccess.inputs.size > 0;
+  dot.className  = 'midi-dot ' + (hasDevices ? 'midi-dot--on' : 'midi-dot--off');
+  text.textContent = hasDevices ? '接続中' : '未接続';
+
+  applyDeviceSelection();
+}
+
+function applyDeviceSelection() {
+  if (!_midiAccess) return;
+  const select = document.getElementById('midi-device-select');
+  const selectedId = select ? select.value : 'all';
+
+  _midiAccess.inputs.forEach(input => {
+    input.onmidimessage = (selectedId === 'all' || input.id === selectedId)
+      ? onMidiMessage
+      : null;
+  });
+
+  if (select) saveValue('midi-device-id', selectedId);
+}
+
 function setupMidi() {
+  if (!navigator.requestMIDIAccess) return;
   navigator.requestMIDIAccess().then(midiAccess => {
-    midiAccess.inputs.forEach(input => {
-      input.onmidimessage = onMidiMessage;
-    });
+    _midiAccess = midiAccess;
+    updateDeviceList();
+
+    midiAccess.onstatechange = () => updateDeviceList();
+
+    const select = document.getElementById('midi-device-select');
+    if (select) {
+      select.addEventListener('change', applyDeviceSelection);
+    }
+  }).catch(() => {
+    const text = document.getElementById('midi-status-text');
+    if (text) text.textContent = 'アクセス拒否';
   });
 }
 

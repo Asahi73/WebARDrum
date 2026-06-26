@@ -35,24 +35,6 @@ function resetPositions() {
   };
 }
 
-const midiToName = {
-  36: "kick",
-  37: "snare",
-  38: "hihat",
-  43: "hihatOpen", // 電ドラは0
-  39: "hihatFoot", // 電ドラは44
-  40: "crash",
-  42: "ride"
-}
-const nameToMidi = {
-  kick: 36,
-  snare: 37,
-  hihat: 38,
-  hihatOpen: 43,
-  hihatFoot: 39,
-  crash: 40,
-  ride: 42
-}
 
 let subdivision = 4;          // 一拍分割数
 let pattern = [];             // 楽譜(step, note, consumed, time(sec))
@@ -184,7 +166,7 @@ function drawInstructionRings() {
 
     if (elapsed >= appearTime && elapsed <= disappearTime) {
       const t = (elapsed - appearTime) / (disappearTime - appearTime);
-      const id = midiToName[event.note];
+      const id = MIDI_NOTE_MAP[event.note];
       const pos3D = markerPositions[id];
       if (!pos3D) return;
       const pos2D = projectPosition(pos3D);
@@ -208,7 +190,7 @@ function drawFlashRings() {
   const now = audioContext.currentTime;
 
   Object.entries(markerPositions).forEach(([name, pos]) => {
-    let note = nameToMidi[name];
+    let note = DRUM_MIDI_MAP[name];
 
     const state = flashColors[note];
     if (!state.flashing) return;
