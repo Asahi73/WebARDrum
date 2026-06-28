@@ -101,3 +101,26 @@ input[type=range] {
     display: inline-block;
     margin-right: 10px;
 }
+
+/****************************** MIDIデバイス **********************************/
+.midi-dot {
+    font-size: 16px;
+    margin-right: 6px;
+}
+.midi-dot--on  { color: #4caf50; }
+.midi-dot--off { color: #666; }
+
+#midi-device-select {
+    background: #333;
+    color: white;
+    border: 1px solid #555;
+    border-radius: 4px;
+    padding: 4px 6px;
+    font-size: 12px;
+    width: 200px;
+    cursor: pointer;
+}
+#midi-device-select:focus {
+    outline: none;
+    border-color: #2196F3;
+}

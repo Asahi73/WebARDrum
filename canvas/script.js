@@ -21,7 +21,7 @@ const flashColors = {
   38: { color: "rgb(133, 156, 249)", flashing: false, flashEnd: 0, maxRadius: 0 }  // Hihat
 };
 
-markerPositions = JSON.parse(localStorage.getItem('markerPositions'));
+let markerPositions = JSON.parse(localStorage.getItem('markerPositions'));
 // null や空オブジェクトならデフォルトを使う
 if (!markerPositions || Object.keys(markerPositions).length === 0) {
   resetPositions();
@@ -35,28 +35,6 @@ function resetPositions() {
   };
 }
 
-console.log(markerPositions);
-
-// 仮座標（本番ではlocalStorageから取得）
-
-const midiToName = {
-  36: "kick",
-  37: "snare",
-  38: "hihat",
-  43: "hihatOpen", // 電ドラは0
-  39: "hihatFoot", // 電ドラは44
-  40: "crash",
-  42: "ride"
-}
-const nameToMidi = {
-  kick: 36,
-  snare: 37,
-  hihat: 38,
-  hihatOpen: 43,
-  hihatFoot: 39,
-  crash: 40,
-  ride: 42
-}
 
 let subdivision = 4;          // 一拍分割数
 let pattern = [];             // 楽譜(step, note, consumed, time(sec))
@@ -129,8 +107,6 @@ async function loadPattern(jsonPath) {
   }));
 
   updatePatternTiming();
-
-  console.log(pattern);
 }
 
 document.getElementById('loadPatternBtn').addEventListener('click', async () => {
@@ -148,13 +124,12 @@ document.getElementById('loadPatternBtn').addEventListener('click', async () => 
 ////////////////////////////////////////////////////////////////////////////////////////////
 
 document.getElementById("tempoSlider").addEventListener("input", (e) => {
-  //document.getElementById("tempoValue").textContent = e.target.value;
+  document.getElementById("tempoValue").textContent = e.target.value;
   updatePatternTiming();
 });
 
 function getTempo() {
-  //return parseInt(document.getElementById("tempoSlider").value, 10);
-  return 120;
+  return parseInt(document.getElementById("tempoSlider").value, 10);
 }
 
 function updatePatternTiming() {
@@ -191,7 +166,7 @@ function drawInstructionRings() {
 
     if (elapsed >= appearTime && elapsed <= disappearTime) {
       const t = (elapsed - appearTime) / (disappearTime - appearTime);
-      const id = midiToName[event.note];
+      const id = MIDI_NOTE_MAP[event.note];
       const pos3D = markerPositions[id];
       if (!pos3D) return;
       const pos2D = projectPosition(pos3D);
@@ -215,7 +190,7 @@ function drawFlashRings() {
   const now = audioContext.currentTime;
 
   Object.entries(markerPositions).forEach(([name, pos]) => {
-    let note = nameToMidi[name];
+    let note = DRUM_MIDI_MAP[name];
 
     const state = flashColors[note];
     if (!state.flashing) return;
@@ -463,13 +438,6 @@ function startPlayback() {
 ////////////////////////////////////////////////////////////////////////////////////////////
 window.addEventListener('DOMContentLoaded', async () => {
   await loadMetronomeSounds();
-  // await loadPattern('../assets/rock_easy.json');
-  
-  // 初期楽譜が読み込まれたら演奏開始ボタンを有効化
-  if (pattern && pattern.length > 0) {
-    document.getElementById('startBtn').disabled = false;
-  }
-  
   requestAnimationFrame(drawLoop);
 });
 
